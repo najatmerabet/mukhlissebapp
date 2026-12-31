@@ -87,6 +87,8 @@ const Routing: Routes = [
     loadChildren: () => import('./subscription/subscription.module').then((m) => m.SubscriptionModule),
   },
 
+ 
+
   {
     path: '',
     redirectTo: 'apps/magazin',

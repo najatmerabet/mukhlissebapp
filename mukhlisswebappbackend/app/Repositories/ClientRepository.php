@@ -6,4 +6,6 @@ class ClientRepository implements ClientRepositoryInterface {
     public function all() {
         return Client::all();
     }
+
+   
 }

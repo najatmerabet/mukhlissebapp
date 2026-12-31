@@ -2,6 +2,7 @@
 namespace App\Repositories;
 use App\Models\Magazin;
 use App\Repositories\Interfaces\MagazinRepositoryInterface;
+use Illuminate\Support\Facades\DB;
 class MagazinRepository implements  MagazinRepositoryInterface {
 
     public function createmagazin(array $data): Magazin{
@@ -40,24 +41,41 @@ class MagazinRepository implements  MagazinRepositoryInterface {
         return $magazin->save();
     }
 
-    public function delete($id): bool{
-        $magazin = $this->getById($id);
-        return $magazin ? $magazin->delete() : false;
-    }
+    public function delete($id): bool
+{
+    return DB::transaction(function () use ($id) {
 
+        $magazin = $this->getById($id);
+
+        if (!$magazin) {
+            return false;
+        }
+
+        // Récupérer les identifiants des récompenses du magasin
+        $rewardIds = DB::table('rewards')
+            ->where('magasin_id', $id)
+            ->pluck('id');
+
+        // Supprimer les utilisations de ces récompenses
+        DB::table('reward_claims')
+            ->whereIn('reward_id', $rewardIds)
+            ->delete();
+
+        // Supprimer les récompenses du magasin
+        DB::table('rewards')
+            ->where('magasin_id', $id)
+            ->delete();
+
+        // Supprimer les associations avec les clients
+        DB::table('clientmagasin')
+            ->where('magasin_id', $id)
+            ->delete();
+
+        // Supprimer le magasin
+        return $magazin->delete();
+    });
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
+}
 
 ?>

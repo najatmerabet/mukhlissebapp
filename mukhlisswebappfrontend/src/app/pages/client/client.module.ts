@@ -10,7 +10,8 @@ import { ClientComponent } from './client.component';
   imports: [
     CommonModule,
     RouterModule.forChild([
-      { path: '', component: ClientComponent }
+      { path: '', component: ClientComponent },
+      { path: 'magasin/:id', component: ClientComponent},
     ])
   ]
 })

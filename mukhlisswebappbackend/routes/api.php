@@ -5,6 +5,7 @@ use App\Http\Controllers\MagazinController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ClientsController;
 use App\Http\Controllers\SubscriptionController;
+use App\Http\Controllers\ClientMagasinController;
 
 
 Route::post('/login', [AuthController::class, 'login'])->name('login');
@@ -128,5 +129,15 @@ Route::middleware(['auth:sanctum'])->group(function () {
     
     // Logs d'accès mobile
     Route::get('/access-logs', [SubscriptionController::class, 'accessLogs']);
+
+    // ClientsMagazin
+    Route::get('/clients/{magazinId}', [ClientMagasinController::class, 'getClientsByMagazinId']);
+
+    Route::middleware(['auth:sanctum'])->group(function () {
+        Route::get('/clients/{magasinId}/{clientId}/historique', [ClientMagasinController::class, 'getHistorique']);
+        
+    });
 });
+
+
 ?>

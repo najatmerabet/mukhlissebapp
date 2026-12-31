@@ -102,6 +102,11 @@ loadCategories(){
   
 }
 
+viewClients(magasinId: number): void {
+  this.router.navigate(['/apps/client/magasin', magasinId]);
+  console.log('Navigating to clients of magazin ID:', magasinId);
+}
+
 LoadCategories() { 
    
 }
