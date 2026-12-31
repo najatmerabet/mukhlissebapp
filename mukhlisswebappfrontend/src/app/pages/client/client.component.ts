@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms'; // ← Ajouter cette importation
 import { ClientService } from './client.service';
 import { ChangeDetectorRef } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 
 @Component({
   selector: 'app-client',
@@ -15,6 +16,10 @@ export class ClientComponent implements OnInit {
   clients: any[] = [];
   filteredClients: any[] = []; // ← Ajouter cette propriété
   paginatedClients: any[] = [];
+  historique: any[] = [];
+clientSelectionne: any = null;
+chargementHistorique = false;
+erreurHistorique = '';
   
   // Variables de pagination
   currentPage: number = 1;
@@ -23,41 +28,105 @@ export class ClientComponent implements OnInit {
   pageSizeOptions: number[] = [5, 10, 20, 50];
   isLoading: boolean = false;
   errorMessage: string = '';
-  
+magazinId: string | null = null;   // au lieu de number | null // ← Ajouter cette propriété pour stocker l'ID du magasin
   // Recherche
   searchTerm: string = '';
   // Exposer Math pour le template
   Math = Math; // ← Ajouter cette ligne
+dateDebut: string = '';   // format 'yyyy-MM-dd' (valeur d'un input type="date")
+dateFin: string = '';
 
-  constructor(private clientservice: ClientService, private cdr: ChangeDetectorRef) { }
+  constructor(private clientservice: ClientService, private cdr: ChangeDetectorRef, private route: ActivatedRoute) { }
 
   ngOnInit(): void {
+   this.magazinId = this.route.snapshot.paramMap.get('id');
+   console.log('Magazin ID from route:', this.magazinId);
     this.getClients();
   }
 
-  getClients() {
-    this.isLoading = true;
-    this.clientservice.getClients().subscribe(
-      (res) => {
-        this.clients = res || [];
-        this.filteredClients = [...this.clients]; // ← Initialiser filteredClients
-        console.log('Clients data:', res);
-        this.updatePagination();
-        this.isLoading = false;
-        this.cdr.detectChanges();
-      },
-      (error) => {
-        console.error('Error fetching clients:', error);
-        this.clients = [];
-        this.filteredClients = [];
-        this.paginatedClients = [];
-        this.isLoading = false;
-        this.errorMessage = 'Une erreur est survenue lors du chargement des clients.';
-        this.cdr.detectChanges();
-      }
-    );
+  voirHistorique(client: any) {
+  this.clientSelectionne = client;
+  this.historique = [];
+  this.erreurHistorique = '';
+  this.chargementHistorique = true;
+
+  this.clientservice.getHistorique(this.magazinId!, client.id).subscribe({
+    next: (data) => {
+      this.historique = data;
+      this.chargementHistorique = false;
+      this.cdr.detectChanges();
+    },
+    error: () => {
+      this.erreurHistorique = "Impossible de charger l'historique.";
+      this.chargementHistorique = false;
+      this.cdr.detectChanges();
+    }
+  });
+}
+
+fermerHistorique() {
+  this.clientSelectionne = null;
+}
+
+getClients() {
+  this.isLoading = true;
+  this.errorMessage = '';
+
+  const request$ = this.magazinId
+    ? this.clientservice.getClientsByMagazinId(this.magazinId) // un magasin
+    : this.clientservice.getClients();                         // tous les clients
+
+  request$.subscribe({
+    next: (data) => {
+      this.clients = data;
+      console.log('Clients fetched:', this.clients);
+      this.isLoading = false;
+      this.applyFilters();
+      this.cdr.detectChanges();
+    },
+    error: (error) => {
+      console.error(error);
+      this.clients = [];
+      this.applyFilters();
+      this.errorMessage = 'Impossible de charger les clients.';
+      this.isLoading = false;
+      this.cdr.detectChanges();
+    }
+  });
+}
+
+
+  applyFilters(): void {
+  let result = [...this.clients];
+
+  if (this.dateDebut) {
+    const debut = new Date(this.dateDebut + 'T00:00:00');
+    result = result.filter(c => c.created_at && new Date(c.created_at) >= debut);
   }
 
+  if (this.dateFin) {
+    const fin = new Date(this.dateFin + 'T23:59:59.999');
+    result = result.filter(c => c.created_at && new Date(c.created_at) <= fin);
+  }
+  const q= this.searchTerm.trim().toLowerCase();
+  if(q){
+    result = result.filter(c =>
+      (c.prenom && c.prenom.toLowerCase().includes(q)) ||
+      (c.nom && c.nom.toLowerCase().includes(q)) ||
+      (c.email && c.email.toLowerCase().includes(q)) ||
+      (c.telephone && c.telephone.includes(this.searchTerm))
+    );
+  }
+  this.filteredClients = result;
+  this.currentPage = 1;      // revenir à la première page
+  this.updatePagination(); // adaptez au nom de votre méthode de pagination
+}
+
+resetDateFilter(): void {
+  this.dateDebut = '';
+  this.dateFin = '';
+  this.applyFilters();
+}
   // Filtrer les clients
   filterClients(): void {
     if (!this.searchTerm) {

@@ -1,185 +1,94 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Liste des Clients - Interface Améliorée</title>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-</head>
-<body>
-    <div class="admin-container">
-        <!-- Barre d'actions améliorée -->
-        <div class="actions-bar modern-card">
-            <div class="actions-section">
-                <button class="modern-btn primary" (click)="exportToCSV()" [disabled]="!clients || clients.length === 0">
-                    <i class="fas fa-download"></i>
-                    Exporter CSV
-                </button>
-            </div>
-        </div>
-
-        <!-- Message de chargement - DÉPLACÉ ICI EN PREMIER -->
-        <div *ngIf="isLoading" class="modern-loading-message">
-            <i class="fas fa-circle-notch fa-spin"></i> Chargement des clients en cours...
-        </div>
-
-        <!-- Message d'erreur -->
-        <div *ngIf="errorMessage && !isLoading" class="modern-error-message">
-            <i class="fas fa-exclamation-triangle"></i> {{ errorMessage }}
-        </div>
-
-        <!-- Tableau modernisé - Affiché seulement si pas de chargement -->
-        <div *ngIf="!isLoading && !errorMessage" class="modern-stores-wrapper">
-            <div class="modern-table-header">
-                <h2 class="modern-table-title">
-                    <i class="fas fa-users"></i> Liste des Clients
-                    <span class="modern-badge">{{ filteredClients.length || 0 }}</span>
-                </h2>
-                <div class="modern-table-actions">
-                    <div class="modern-pagination-info">
-                      {{ (currentPage - 1) * itemsPerPage + 1 }}-{{ Math.min(currentPage * itemsPerPage, filteredClients.length) }} sur {{ filteredClients.length }}
-                    </div>
-                </div>
-            </div>
-
-            <!-- État vide -->
-            <div *ngIf="!clients || clients.length === 0" class="empty-state modern-card">
-                <i class="fas fa-users" style="font-size: 4rem; color: #6c757d; margin-bottom: 1rem;"></i>
-                <h3>Aucun client trouvé</h3>
-                <p>Il n'y a actuellement aucun client dans votre base de données.</p>
-            </div>
-
-            <!-- Tableau des clients -->
-            <div *ngIf="clients && clients.length > 0" class="modern-table-container">
-                <table class="modern-stores-table">
-                    <thead>
-                        <tr>
-                            <th class="index-col">#</th>
-                            <th class="name-col">Prénom</th>
-                            <th class="name-col">Nom</th>
-                            <th class="email-col">Email</th>
-                            <th class="phone-col">Téléphone</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr *ngFor="let client of paginatedClients; let i = index" class="modern-table-row">
-                            <td>
-                                <div class="client-index">
-                                    <span class="index-badge">{{ (currentPage - 1) * itemsPerPage + i + 1 }}</span>
-                                </div>
-                            </td>
-                            <td>
-                                <div class="modern-contact-info">
-                                    <div class="client-avatar">
-                                        {{ (client.prenom?.charAt(0) || '?').toUpperCase() }}
-                                    </div>
-                                    <span>{{ client.prenom || 'Non renseigné' }}</span>
-                                </div>
-                            </td>
-                            <td>
-                                <div class="modern-contact-info">
-                                    <span>{{ client.nom || 'Non renseigné' }}</span>
-                                </div>
-                            </td>
-                            <td>
-                                <div class="modern-contact-info">
-                                    <a *ngIf="client.email" [href]="'mailto:' + client.email" class="email-link">
-                                        <i class="fas fa-envelope"></i>
-                                        {{ client.email }}
-                                    </a>
-                                    <span *ngIf="!client.email" class="no-data">Non renseigné</span>
-                                </div>
-                            </td>
-                            <td>
-                                <div class="modern-contact-info">
-                                    <a *ngIf="client.telephone" [href]="'tel:' + client.telephone" class="phone-link">
-                                        <i class="fas fa-phone"></i>
-                                        {{ client.telephone }}
-                                    </a>
-                                    <span *ngIf="!client.telephone" class="no-data">Non renseigné</span>
-                                </div>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-
-            <!-- Pagination modernisée -->
-            <div *ngIf="clients && clients.length > 0" class="modern-pagination-container">
-                <div class="modern-items-per-page">
-                    <label>Afficher :</label>
-                    <select [(ngModel)]="itemsPerPage" (change)="changeItemsPerPage($event)" class="modern-select">
-                        <option value="5">5</option>
-                        <option value="10">10</option>
-                        <option value="20">20</option>
-                        <option value="50">50</option>
-                    </select>
-                </div>
-                
-                <div class="modern-pagination-controls">
-                    <button class="modern-pagination-btn first" 
-                            (click)="goToPage(1)" 
-                            [disabled]="currentPage === 1">
-                        <i class="fas fa-angle-double-left"></i>
-                    </button>
-                    <button class="modern-pagination-btn prev" 
-                            (click)="previousPage()" 
-                            [disabled]="currentPage === 1">
-                        <i class="fas fa-angle-left"></i>
-                    </button>
-
-                    <div class="modern-pagination-pages">
-                        <ng-container *ngIf="totalPages <= 7">
-                            <button *ngFor="let page of getPageNumbers()" 
-                                    class="modern-pagination-page"
-                                    [class.active]="currentPage === page"
-                                    (click)="handlePageClick(page)">
-                                {{ page }}
-                            </button>
-                        </ng-container>
-
-                        <ng-container *ngIf="totalPages > 7">
-                            <button *ngFor="let page of getVisiblePages().startPages"
-                                    class="modern-pagination-page"
-                                    [class.active]="currentPage === page"
-                                    (click)="handlePageClick(page)">
-                                {{ page }}
-                            </button>
-
-                            <div *ngIf="shouldShowStartEllipsis()" class="modern-pagination-ellipsis">...</div>
-
-                            <button *ngFor="let page of getVisiblePages().middlePages"
-                                    class="modern-pagination-page"
-                                    [class.active]="currentPage === page"
-                                    (click)="goToPage(page)">
-                                {{ page }}
-                            </button>
-
-                            <div *ngIf="shouldShowEndEllipsis()" class="modern-pagination-ellipsis">...</div>
-
-                            <button *ngFor="let page of getVisiblePages().endPages"
-                                    class="modern-pagination-page"
-                                    [class.active]="currentPage === page"
-                                    (click)="goToPage(page)">
-                                {{ page }}
-                            </button>
-                        </ng-container>
-                    </div>
-
-                    <button class="modern-pagination-btn next" 
-                            (click)="nextPage()" 
-                            [disabled]="currentPage === totalPages">
-                        <i class="fas fa-angle-right"></i>
-                    </button>
-                    <button class="modern-pagination-btn last" 
-                            (click)="goToPage(totalPages)" 
-                            [disabled]="currentPage === totalPages">
-                        <i class="fas fa-angle-double-right"></i>
-                    </button>
-                </div>
-            </div>
-        </div>
+<div class="page">
+  <header class="head">
+    <div>
+      <h1>Clients</h1>
+      <p>{{ magazinId ? 'Clients de ce magasin' : 'Tous les clients' }}</p>
     </div>
-</body>
-</html>
+    <button class="btn primary" (click)="exportToCSV()" [disabled]="!clients.length">
+      <i class="fas fa-download"></i> Exporter CSV
+    </button>
+  </header>
+
+  <section class="stats">
+    <div class="card"><span>Clients affichés</span><strong>{{ filteredClients.length }}</strong></div>
+    <div class="card"><span>Total des clients</span><strong>{{ clients.length }}</strong></div>
+  </section>
+
+  <section class="card filters">
+    <input class="search" type="search" placeholder="Rechercher un client..."
+           [(ngModel)]="searchTerm" (input)="applyFilters()">
+    <input type="date" [(ngModel)]="dateDebut" (change)="applyFilters()" aria-label="Date de début">
+    <input type="date" [(ngModel)]="dateFin" (change)="applyFilters()" aria-label="Date de fin">
+    <button class="btn" (click)="searchTerm = ''; resetDateFilter()">Réinitialiser</button>
+  </section>
+
+  <p class="card" *ngIf="isLoading">Chargement...</p>
+  <p class="card error" *ngIf="errorMessage">{{ errorMessage }}</p>
+
+  <section class="card list" *ngIf="!isLoading && !errorMessage">
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr><th>Client</th><th>Téléphone</th><th>Points</th><th>Solde</th><th>Inscrit le</th><th></th></tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let client of paginatedClients">
+            <td>
+              <div class="person">
+                <span class="avatar">{{ (client.prenom?.charAt(0) || '?').toUpperCase() }}</span>
+                <div>
+                  <strong>{{ client.prenom }} {{ client.nom }}</strong>
+                  <small>{{ client.email || 'Email non renseigné' }}</small>
+                </div>
+              </div>
+            </td>
+            <td>{{ client.telephone || '—' }}</td>
+            <td><span class="pill">{{ client.cumulpoint ?? '—' }}</span></td>
+            <td><strong>{{ client.solde ?? '—' }}</strong></td>
+            <td>{{ client.created_at | date:'dd/MM/yyyy' }}</td>
+            <td><button class="btn" *ngIf="magazinId" (click)="voirHistorique(client)">Historique</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="empty" *ngIf="!filteredClients.length">Aucun client trouvé.</p>
+
+    <footer class="pager">
+      <span>{{ getDisplayRange() }}</span>
+      <select [value]="itemsPerPage" (change)="changeItemsPerPage($event)">
+        <option *ngFor="let n of pageSizeOptions" [value]="n">{{ n }} par page</option>
+      </select>
+      <div>
+        <button class="btn" (click)="previousPage()" [disabled]="currentPage <= 1">Précédent</button>
+        <button class="btn" (click)="nextPage()" [disabled]="currentPage >= totalPages">Suivant</button>
+      </div>
+    </footer>
+  </section>
+
+ <div class="overlay" *ngIf="clientSelectionne" (click)="fermerHistorique()">
+  <div class="histo-panel" (click)="$event.stopPropagation()">
+    <div class="histo-header">
+      <div>
+        <small>Historique</small>
+        <h2>{{ clientSelectionne.prenom }} {{ clientSelectionne.nom }}</h2>
+      </div>
+      <button class="btn" (click)="fermerHistorique()">✕</button>
+    </div>
+
+    <p *ngIf="chargementHistorique">Chargement...</p>
+    <p class="error" *ngIf="erreurHistorique">{{ erreurHistorique }}</p>
+    <p *ngIf="!chargementHistorique && !erreurHistorique && !historique.length">
+      Aucun changement enregistré.
+    </p>
+
+    <div class="histo-item" *ngFor="let h of historique">
+      <small>{{ h.created_at | date:'dd/MM/yyyy à HH:mm:ss' }}</small>
+      <div class="histo-values">
+        <div><span>Points</span><strong>{{ h.cumulpoint }}</strong></div>
+        <div><span>Solde</span><strong>{{ h.solde }}</strong></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>

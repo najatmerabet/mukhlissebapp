@@ -18,9 +18,9 @@ export class ClientService {
       console.log('Auth token:', authToken);
       if (!authToken) {
         console.error('No auth token found');
-        // Handle missing token (redirect to login, etc.)
-        return throwError('No authentication token available');
+        // Handle missing token (redirect t                                    n token available');
       }
+
       
       const headers = new HttpHeaders({
         'Authorization': `Bearer ${authToken}`,
@@ -38,5 +38,39 @@ export class ClientService {
         })
       );
   }
+
+ getClientsByMagazinId(magazinId: string): Observable<any> {   // string au lieu de number
+  const url = `${this.apiUrl}/clients/${magazinId}`;
+  console.log('Fetching clients for magazin ID:', magazinId, 'from:', url);
+      const authToken = localStorage.getItem('authToken');
+      console.log('Auth token:', authToken);
+      if (!authToken) {
+        console.error('No auth token found');
+        // Handle missing token (redirect t                                    n token available');
+      }
+
+      
+      const headers = new HttpHeaders({
+        'Authorization': `Bearer ${authToken}`,
+        'Accept': 'application/json'
+      });
+  return this.http.get(url, { headers });
+}
+
+getHistorique(magazinId: string, clientId: string): Observable<any[]>{
+   const authToken = localStorage.getItem('authToken');
+      console.log('Auth token:', authToken);
+      if (!authToken) {
+        console.error('No auth token found');
+        // Handle missing token (redirect t                                    n token available');
+      }
+
+      
+      const headers = new HttpHeaders({
+        'Authorization': `Bearer ${authToken}`,
+        'Accept': 'application/json'
+      });
+  return this.http.get<any[]>(`${this.apiUrl}/clients/${magazinId}/${clientId}/historique`, { headers });
+}
 
 }

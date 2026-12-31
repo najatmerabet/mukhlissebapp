@@ -42,6 +42,11 @@ class AppServiceProvider extends ServiceProvider
             ClientRepository::class
         );
 
+        $this->app->bind(
+            \App\Repositories\Interfaces\ClientsMagazinRepositoryInterface::class,
+            \App\Repositories\ClientsMagazinRepository::class
+        );
+
     }
 
     /**
